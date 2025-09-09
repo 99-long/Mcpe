@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpiderWix</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background: white; color: black; font-family: 'Segoe UI', sans-serif; }
+        .card { background: rgba(255,255,255,0.9); border-radius: 10px; padding: 20px; margin: 10px; border: 1px solid #ddd; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .banner { max-width: 100%; height: auto; border-radius: 10px; }
+        .server-list { list-style: none; padding: 0; }
+        .server-item { background: #f8f9fa; padding: 10px; margin: 5px 0; border-radius: 5px; border: 1px solid #e9ecef; display: flex; justify-content: space-between; align-items: center; }
+        .hidden { display: none; }
+        .fade-in { animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-content { background: white; padding: 20px; border-radius: 10px; width: 90%; max-width: 500px; }
+    </style>
+</head>
+<body class="p-6 min-h-screen">
+    <div class="container mx-auto max-w-4xl">
+        <h1 class="text-4xl font-bold text-center mb-8 fade-in">
+            <i class="fas fa-spider mr-2"></i> SpiderWix
+        </h1>
+
+        <!-- Authentication Section -->
+        <div id="auth-section" class="card mb-6 fade-in">
+            <div id="auth-forms">
+                <div id="login-form">
+                    <h2 class="text-2xl mb-4"><i class="fas fa-sign-in-alt mr-2"></i>Login</h2>
+                    <form id="form-login" class="space-y-4">
+                        <input type="text" id="login-username" placeholder="Username" class="w-full p-2 border border-gray-300 rounded" required />
+                        <input type="password" id="login-password" placeholder="Password" class="w-full p-2 border border-gray-300 rounded" required />
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded w-full">Login</button>
+                    </form>
+                    <p class="mt-4 text-center">Don't have an account? <button id="show-signup" class="text-blue-600 underline hover:text-blue-800">Sign up here</button></p>
+                    <p id="login-message" class="mt-2 text-red-600"></p>
+                </div>
+
+                <div id="signup-form" class="hidden">
+                    <h2 class="text-2xl mb-4"><i class="fas fa-user-plus mr-2"></i>Register Account</h2>
+                    <form id="form-signup" class="space-y-4">
+                        <input type="text" id="signup-username" placeholder="Username" class="w-full p-2 border border-gray-300 rounded" required />
+                        <input type="email" id="signup-email" placeholder="Email" class="w-full p-2 border border-gray-300 rounded" required />
+                        <input type="password" id="signup-password" placeholder="Password" class="w-full p-2 border border-gray-300 rounded" required />
+                        <input type="password" id="signup-confirm-password" placeholder="Confirm Password" class="w-full p-2 border border-gray-300 rounded" required />
+                        <input type="text" id="signup-server-name" placeholder="Default Server Name" class="w-full p-2 border border-gray-300 rounded" />
+                        <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded w-full">Register</button>
+                    </form>
+                    <p class="mt-4 text-center">Already have an account? <button id="show-login" class="text-blue-600 underline hover:text-blue-800">Login here</button></p>
+                    <p id="signup-message" class="mt-2 text-red-600"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Section (hidden until logged in) -->
+        <div id="main-content" class="hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold">Welcome, <span id="user-display"></span>!</h2>
+                <button id="logout-btn" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded">Logout</button>
+            </div>
+
+            <!-- Banner Section -->
+            <div class="card mb-6">
+                <h2 class="text-2xl mb-4">Server Banner</h2>
+                <div id="banner-container" class="text-center">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/67a63077-0995-4c20-b2ef-4136d977513c.png" alt="Placeholder banner showing Minecraft-themed landscape with Creeper, blocks, and adventure elements in a vibrant color palette" class="banner" />
+                </div>
+                <form id="banner-form" class="mt-4">
+                    <input type="file" id="banner-input" accept="image/*" class="block w-full text-black bg-gray-100 border border-gray-300 rounded p-2 mb-2" />
+                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded">Upload Banner</button>
+                </form>
+                <div id="banner-status" class="text-sm mt-2 text-yellow-600"></div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card mb-6">
+                <h2 class="text-2xl mb-4"><i class="fas fa-tools mr-2"></i>Quick Actions</h2>
+                <div class="flex flex-wrap gap-4">
+                    <button id="add-server-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded"><i class="fas fa-plus mr-1"></i>Add My Server</button>
+                    <button id="register-server-btn" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded"><i class="fas fa-globe mr-1"></i>Register Public Server</button>
+                    <button id="view-public-servers-btn" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded"><i class="fas fa-list mr-1"></i>View Public Servers</button>
+                </div>
+            </div>
+
+            <!-- Servers Section -->
+            <div class="card">
+                <h2 class="text-2xl mb-4"><i class="fas fa-server mr-2"></i>My Servers</h2>
+                <ul id="my-server-list" class="server-list">
+                    <li class="server-item">No servers added yet. Use 'Add My Server' above!</li>
+                </ul>
+            </div>
+
+            <!-- Public Servers Section -->
+            <div class="card mt-6">
+                <h2 class="text-2xl mb-4"><i class="fas fa-globe-asia mr-2"></i>Public Server List</h2>
+                <ul id="public-server-list" class="server-list">
+                    <li class="server-item">No public servers registered yet. Be the first!</li>
+                </ul>
+            </div>
+
+            <!-- About Section -->
+            <div class="card mt-6 text-center">
+                <h2 class="text-xl mb-2">About SpiderWix</h2>
+                <p>Welcome to your MCPE 0.15.10 hub! Manage your private servers, register public listings, and customize your profile.</p>
+                <div class="flex justify-center mt-4">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/2d2f678a-2b0c-4d82-8b34-bcc390eaa0b7.png" alt="Comprehensive server statistics dashboard displaying player counts, uptime percentage, response time metrics, and version compatibility in a sleek, modern design with charts and icons" class="rounded shadow-lg" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Add Server -->
+    <div id="add-server-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2><i class="fas fa-plus mr-2"></i>Add Your Server</h2>
+            <form id="modal-add-server-form" class="space-y-4 mt-4">
+                <input type="text" id="add-server-name" placeholder="Server Name" class="w-full p-2 border border-gray-300 rounded" required />
+                <input type="text" id="add-server-ip" placeholder="Server IP (e.g., 192.168.1.1)" class="w-full p-2 border border-gray-300 rounded" required />
+                <input type="number" id="add-server-port" placeholder="Port (e.g., 19132)" class="w-full p-2 border border-gray-300 rounded" required />
+                <input type="text" id="add-server-desc" placeholder="Description (optional)" class="w-full p-2 border border-gray-300 rounded" />
+                <div class="flex gap-2">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded flex-1">Add Server</button>
+                    <button type="button" id="close-add-modal" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded flex-1">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal for Register Public Server -->
+    <div id="register-server-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2><i class="fas fa-globe mr-2"></i>Register Public Server</h2>
+            <form id="modal-register-server-form" class="space-y-4 mt-4">
+                <input type="text" id="reg-server-name" placeholder="Server Name" class="w-full p-2 border border-gray-300 rounded" required />
+                <input type="text" id="reg-server-ip" placeholder="Server IP" class="w-full p-2 border border-gray-300 rounded" required />
+                <input type="number" id="reg-server-port" placeholder="Port" class="w-full p-2 border border-gray-300 rounded" required />
+                <input type="text" id="reg-server-version" placeholder="Version (e.g., 0.15.10)" class="w-full p-2 border border-gray-300 rounded" required />
+                <textarea id="reg-server-desc" placeholder="Description" class="w-full p-2 border border-gray-300 rounded" rows="3" required></textarea>
+                <input type="url" id="reg-server-website" placeholder="Website (optional)" class="w-full p-2 border border-gray-300 rounded" />
+                <div class="flex gap-2">
+                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded flex-1">Register Server</button>
+                    <button type="button" id="close-reg-modal" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded flex-1">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // User management (localStorage demo) - Fixed key spaces
+        function getUsers() {
+            const users = localStorage.getItem('spiderwixUsers');
+            return users ? JSON.parse(users) : {};
+        }
+        function saveUsers(users) {
+            localStorage.setItem('spiderwixUsers', JSON.stringify(users));
+        }
+        function setCurrentUser(username) {
+            localStorage.setItem('spiderwixCurrentUser', username);
+        }
+        function getCurrentUser() {
+            return localStorage.getItem('spiderwixCurrentUser');
+        }
+        function clearCurrentUser() {
+            localStorage.removeItem('spiderwixCurrentUser');
+        }
+
+        // Modals
+        const addModal = document.getElementById('add-server-modal');
+        const regModal = document.getElementById('register-server-modal');
+        document.getElementById('add-server-btn').onclick = () => addModal.classList.remove('hidden');
+        document.getElementById('register-server-btn').onclick = () => regModal.classList.remove('hidden');
+        document.getElementById('close-add-modal').onclick = () => addModal.classList.add('hidden');
+        document.getElementById('close-reg-modal').onclick = () => regModal.classList.add('hidden');
+
+        // Auth forms
+        const loginFormDiv = document.getElementById('login-form');
+        const signupFormDiv = document.getElementById('signup-form');
+        const showSignupBtn = document.getElementById('show-signup');
+        const showLoginBtn = document.getElementById('show-login');
+        const authSection = document.getElementById('auth-section');
+        const mainContent = document.getElementById('main-content');
+        const userDisplay = document.getElementById('user-display');
+        const logoutBtn = document.getElementById('logout-btn');
+
+        showSignupBtn.onclick = () => {
+            loginFormDiv.classList.add('hidden');
+            signupFormDiv.classList.remove('hidden');
+            clearMessages();
+        };
+        showLoginBtn.onclick = () => {
+            signupFormDiv.classList.add('hidden');
+            loginFormDiv.classList.remove('hidden');
+            clearMessages();
+        };
+
+        function clearMessages() {
+            document.getElementById('login-message').textContent = '';
+            document.getElementById('signup-message').textContent = '';
+        }
+
+        // Signup submit
+        document.getElementById('form-signup').onsubmit = (e) => {
+            e.preventDefault();
+            clearMessages();
+            const username = document.getElementById('signup-username').value.trim();
+            const email = document.getElementById('signup-email').value.trim();
+            const password = document.getElementById('signup-password').value;
+            const confirmPassword = document.getElementById('signup-confirm-password').value;
+            const serverName = document.getElementById('signup-server-name').value.trim();
+
+            if (!username || !email || !password) {
+                document.getElementById('signup-message').textContent = 'All required fields must be filled.';
+                return;
+            }
+            if (password !== confirmPassword) {
+                document.getElementById('signup-message').textContent = 'Passwords do not match.';
+                return;
+            }
+
+            const users = getUsers();
+            if (users[username]) {
+                document.getElementById('signup-message').textContent = 'Username already taken.';
+                return;
+            }
+
+            users[username] = { email, password, serverName };
+            saveUsers(users);
+            setCurrentUser(username);
+            showMainContent();
+            e.target.reset(); // Reset form
+        };
+
+        // Login submit
+        document.getElementById('form-login').onsubmit = (e) => {
+            e.preventDefault();
+            clearMessages();
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+
+            const users = getUsers();
+            if (!users[username] || users[username].password !== password) {
+                document.getElementById('login-message').textContent = 'Invalid username or password.';
+                return;
+            }
+
+            setCurrentUser(username);
+            showMainContent();
+            e.target.reset(); // Reset form
+        };
+
+        // Logout
+        logoutBtn.onclick = () => {
+            clearCurrentUser();
+            authSection.classList.remove('hidden');
+            mainContent.classList.add('hidden');
+            clearMessages();
+            renderMyServers([]);
+            renderPublicServers([]);
+            resetBanner();
+        };
+
+        function showMainContent() {
+            const username = getCurrentUser();
+            if (!username) return;
+            userDisplay.textContent = username;
+            authSection.classList.add('hidden');
+            mainContent.classList.remove('hidden');
+            loadUserData();
+        }
+
+        // Keys for user data
+        function myServersKey(username) {
+            return `spiderwixMyServers_${username}`;
+        }
+        function publicServersKey() {
+            return 'spiderwixPublicServers';
+        }
+        function bannerKey(username) {
+            return `spiderwixBanner_${username}`;
+        }
+
+        function loadUserData() {
+            const username = getCurrentUser();
+            if (!username) return;
+
+            // Load my servers
+            let myServers = [];
+            try {
+                myServers = JSON.parse(localStorage.getItem(myServersKey(username))) || [];
+            } catch {}
+            renderMyServers(myServers);
+
+            // Load public servers
+            renderPublicServers([]);
+
+            // Load banner
+            const bannerDataUrl = localStorage.getItem(bannerKey(username));
+            if (bannerDataUrl) {
+                const img = document.querySelector('#banner-container img');
+                img.src = bannerDataUrl;
+                img.alt = `Custom banner for ${username}`;
+            } else {
+                resetBanner();
+            }
+        }
+
+        function saveMyServers(servers) {
+            const username = getCurrentUser();
+            if (!username) return;
+            localStorage.setItem(myServersKey(username), JSON.stringify(servers));
+        }
+
+        function renderMyServers(servers) {
+            const list = document.getElementById('my-server-list');
+            list.innerHTML = '';
+            if (servers.length === 0) {
+                list.innerHTML = '<li class="server-item">No servers added yet. Use \'Add My Server\' above!</li>';
+            } else {
+                servers.forEach((server, index) => {
+                    const li = document.createElement('li');
+                    li.className = 'server-item';
+                    li.innerHTML = `<strong>${server.name}</strong>: ${server.ip}:${server.port} <br> ${server.desc || 'No description.'}`;
+                    const removeBtn = document.createElement('button');
+                    removeBtn.innerHTML = '<i class="fas fa-trash"></i>';
+                    removeBtn.className = 'ml-2 bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded';
+                    removeBtn.onclick = () => {
+                        servers.splice(index, 1);
+                        saveMyServers(servers);
+                        renderMyServers(servers);
+                    };
+                    li.appendChild(removeBtn);
+                    list.appendChild(li);
+                });
+            }
+        }
+
+        function renderPublicServers(servers) {
+            const list = document.getElementById('public-server-list');
+            list.innerHTML = '';
+            if (servers.length === 0) {
+                list.innerHTML = '<li class="server-item">No public servers registered yet. Be the first!</li>';
+            } else {
+                servers.forEach((server) => {
+                    const li = document.createElement('li');
+                    li.className = 'server-item';
+                    li.innerHTML = `<strong>${server.name}</strong> (${server.version}) - ${server.ip}:${server.port} <br> ${server.desc} ${server.website ? '<br><a href="' + server.website + '" target="_blank" class="text-blue-600">Website</a>' : ''}`;
+                    list.appendChild(li);
+                });
+            }
+        }
+
+        function resetBanner() {
+            const img = document.querySelector('#banner-container img');
+            img.src = 'https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/67a63077-0995-4c20-b2ef-4136d977513c.png';
+            img.alt = 'Placeholder banner showing Minecraft-themed landscape with Creeper, blocks, and adventure elements in a vibrant color palette';
+        }
+
+        // Modal Add My Server
+        document.getElementById('modal-add-server-form').onsubmit = (e) => {
+            e.preventDefault();
+            const name = document.getElementById('add-server-name').value.trim();
+            const ip = document.getElementById('add-server-ip').value.trim();
+            const port = document.getElementById('add-server-port').value.trim();
+            const desc = document.getElementById('add-server-desc').value.trim();
+            if (!name || !ip || !port) return alert('Required fields are missing.');
+
+            let servers = [];
+            try {
+                servers = JSON.parse(localStorage.getItem(myServersKey(getCurrentUser()))) || [];
+            } catch {}
+            servers.push({ name, ip, port, desc });
+            saveMyServers(servers);
+            renderMyServers(servers);
+            addModal.classList.add('hidden');
+            e.target.reset(); // Reset form
+        };
+
+        // Modal Register Public Server
+        document.getElementById('modal-register-server-form').onsubmit = (e) => {
+            e.preventDefault();
+            const name = document.getElementById('reg-server-name').value.trim();
+            const ip = document.getElementById('reg-server-ip').value.trim();
+            const port = document.getElementById('reg-server-port').value.trim();
+            const version = document.getElementById('reg-server-version').value.trim();
+            const desc = document.getElementById('reg-server-desc').value.trim();
+            const website = document.getElementById('reg-server-website').value.trim();
+            if (!name || !ip || !port || !version || !desc) return alert('Required fields are missing.');
+
+            let servers = [];
+            try {
+                servers = JSON.parse(localStorage.getItem(publicServersKey())) || [];
+            } catch {}
+            servers.push({ name, ip, port, version, desc, website });
+            localStorage.setItem(publicServersKey(), JSON.stringify(servers));
+            renderPublicServers(servers);
+            regModal.classList.add('hidden');
+            e.target.reset(); // Reset form
+        };
+
+        document.getElementById('view-public-servers-btn').onclick = () => {
+            // Refresh public servers
+            let servers = [];
+            try {
+                servers = JSON.parse(localStorage.getItem(publicServersKey())) || [];
+            } catch {}
+            renderPublicServers(servers);
+        };
+
+        // Banner upload
+        document.getElementById('banner-form').onsubmit = (e) => {
+            e.preventDefault();
+            const file = document.getElementById('banner-input').files[0];
+            if (!file || !file.type.startsWith('image/')) return document.getElementById('banner-status').textContent = 'Please select a valid image file.';
+
+            const reader = new FileReader();
+            reader.onload = (result) => {
+                const dataUrl = result.target.result;
+                localStorage.setItem(bannerKey(getCurrentUser()), dataUrl);
+                document.querySelector('#banner-container img').src = dataUrl;
+                document.querySelector('#banner-container img').alt = `Custom banner for ${getCurrentUser()}`;
+                document.getElementById('banner-status').textContent = 'Banner uploaded successfully!';
+            };
+            reader.readAsDataURL(file);
+        };
+
+        // On load
+        window.onload = () => {
+            const username = getCurrentUser();
+            if (username) {
+                showMainContent();
+            } else {
+                authSection.classList.remove('hidden');
+                mainContent.classList.add('hidden');
+            }
+        };
+    </script>
+</body>
+</html>
+</content>
+</create_file>
